@@ -9,6 +9,8 @@
 
 A command-line config manager for [Claude Code](https://code.claude.com). Keep your `CLAUDE.md`, rules, skills, agents, MCP servers and plugins in one git repo. One command installs them on a new machine or in a new project, and the same command keeps them up to date. When you have edited a file, ccc shows you the diff and asks before it overwrites it.
 
+![ccc installs a Claude Code config, then shows the diff of an edited CLAUDE.md and keeps it](docs/demo.gif)
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Jerome1337/ccc/main/install.sh | sh
 ccc update --global                             # first run: turns ~/.claude into a repo you push
