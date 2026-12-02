@@ -6,9 +6,9 @@ Output docs/demo.gif
 Require ccc
 
 Set Shell "bash"
-Set FontSize 18
+Set FontSize 22
 Set Width 1200
-Set Height 680
+Set Height 820
 Set Padding 24
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 40ms
