@@ -88,6 +88,8 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Fine-grained token with Contents read and write on Jerome1337/homebrew-tap.
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
       # The release notes GoReleaser just published, prepended to CHANGELOG.md on main.
       # [skip ci] keeps this commit from starting another run; it's a docs: commit, so it never releases.

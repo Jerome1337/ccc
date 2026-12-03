@@ -204,6 +204,24 @@ func TestNewSkipsDevAndLoopGuard(t *testing.T) {
 	}
 }
 
+func TestIsHomebrew(t *testing.T) {
+	cases := []struct {
+		executable string
+		want       bool
+	}{
+		{"/opt/homebrew/Caskroom/ccc/3.1.0/ccc_darwin_arm64", true},
+		{"/home/linuxbrew/.linuxbrew/Caskroom/ccc/3.1.0/ccc_linux_amd64", true},
+		{"/usr/local/Cellar/ccc/3.1.0/bin/ccc", true},
+		{"/Users/me/.local/bin/ccc", false},
+		{"/usr/local/bin/ccc", false},
+	}
+	for _, testCase := range cases {
+		if got := isHomebrew(testCase.executable); got != testCase.want {
+			t.Errorf("isHomebrew(%q) = %v, want %v", testCase.executable, got, testCase.want)
+		}
+	}
+}
+
 func TestNewRejectsPlainHTTPOverride(t *testing.T) {
 	t.Setenv(baseURLEnv, "http://example.com")
 	updater, ok := New("2.0.0", io.Discard)
