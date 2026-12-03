@@ -35,7 +35,8 @@ With ccc, the setup lives in one repo. Every machine that runs `ccc update` inst
 With Homebrew:
 
 ```bash
-brew install jerome1337/tap/ccc
+brew tap jerome1337/ccc https://github.com/Jerome1337/ccc
+brew install jerome1337/ccc/ccc
 ```
 
 Or with the install script:

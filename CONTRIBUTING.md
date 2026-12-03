@@ -51,7 +51,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 - [svu](https://github.com/caarlos0/svu) picks the next version from the commits and tags it: `fix:` is a patch, `feat:` a minor, and `!` or `BREAKING CHANGE:` a major.
 - [GoReleaser](https://goreleaser.com) builds the binaries for macOS and Linux and uploads them with `checksums.txt` to the GitHub release, with notes grouped from the commits.
-- GoReleaser also writes the cask to [Jerome1337/homebrew-tap](https://github.com/Jerome1337/homebrew-tap). That needs the `HOMEBREW_TAP_GITHUB_TOKEN` secret, a fine-grained token with Contents read and write on that repo. Without it, the release still goes out and the run shows a warning.
+- GoReleaser also commits the Homebrew cask to `Casks/ccc.rb` on `main`, so this repo is its own tap. Don't edit that file by hand either.
 - The same notes go to the top of `CHANGELOG.md`, so don't edit that file by hand.
 
 `chore:`, `docs:`, `test:` and `ci:` commits don't trigger a release.

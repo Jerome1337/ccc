@@ -50,14 +50,14 @@ release:
   # Lets a rerun from workflow_dispatch upload over a half-finished release.
   replace_existing_artifacts: true
 
-# brew install jerome1337/tap/ccc. GITHUB_TOKEN can't push to another repo, so this needs its own token.
+# This repo is its own tap: Casks/ccc.rb on main, committed with the release job's GITHUB_TOKEN.
+# brew tap jerome1337/ccc https://github.com/Jerome1337/ccc && brew install jerome1337/ccc/ccc
 homebrew_casks:
   - repository:
       owner: Jerome1337
-      name: homebrew-tap
-      token: '{{ index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}'
-    # Without the secret the release still goes out, only the cask isn't updated.
-    skip_upload: '{{ if index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}false{{ else }}true{{ end }}'
+      name: ccc
+    # svu doesn't release on chore:, and [skip ci] keeps it from starting a run, like the CHANGELOG commit.
+    commit_msg_template: "chore: update the homebrew cask for {{ .Tag }} [skip ci]"
     homepage: https://github.com/Jerome1337/ccc
     description: Config manager for Claude Code
     # The binaries aren't notarized, so Gatekeeper would refuse to run them. The folder, because the
