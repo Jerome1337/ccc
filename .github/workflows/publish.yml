@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to build and upload binaries for, when GoReleaser failed after tagging (vX.Y.Z)
+        description: Latest tag to build and upload binaries for, when GoReleaser failed after tagging (vX.Y.Z)
         required: true
 
 jobs:
@@ -55,6 +55,18 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ inputs.tag || github.ref }}
+
+      # GoReleaser commits the cask for the tag it builds, so an older tag would downgrade Homebrew installs.
+      - name: Refuse an older tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ "$TAG" != "$latest" ]; then
+            echo "::error::$TAG isn't the latest tag, $latest is."
+            exit 1
+          fi
 
       - uses: actions/setup-go@v7
         with:
