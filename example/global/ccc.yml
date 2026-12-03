@@ -1,7 +1,7 @@
 # Added by `ccc update --global` through the claude CLI. Servers and plugins you already have are left alone.
 mcp:
   playwright:
-    command: npx -y @playwright/mcp@latest
+    command: npx -y @playwright/mcp@0.0.86
   sentry:
     url: https://mcp.sentry.dev/mcp
 
