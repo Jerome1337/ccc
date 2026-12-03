@@ -24,6 +24,49 @@ func TestCloneURL(t *testing.T) {
 	}
 }
 
+func TestSplit(t *testing.T) {
+	cases := []struct {
+		from, repo, folder string
+	}{
+		{"someone/claude-config", "someone/claude-config", "."},
+		{"Jerome1337/ccc/example", "Jerome1337/ccc", "example"},
+		{"someone/dotfiles/claude/config", "someone/dotfiles", "claude/config"},
+		{"https://gitlab.com/someone/config.git", "https://gitlab.com/someone/config.git", "."},
+		{"./someone/dotfiles/claude", "./someone/dotfiles/claude", "."},
+	}
+	for _, testCase := range cases {
+		repo, folder := split(testCase.from)
+		if repo != testCase.repo || folder != testCase.folder {
+			t.Errorf("split(%q) = %q, %q, want %q, %q", testCase.from, repo, folder, testCase.repo, testCase.folder)
+		}
+	}
+}
+
+func TestOpenRootFolder(t *testing.T) {
+	repo, outside := t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(repo, "example", "global", "CLAUDE.md"), "example\n")
+	writeFile(t, filepath.Join(outside, "global", "CLAUDE.md"), "outside\n")
+	if err := os.Symlink(outside, filepath.Join(repo, "escape")); err != nil {
+		t.Fatal(err)
+	}
+
+	root, err := openRoot(repo, "example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if data, err := fs.ReadFile(root.FS(), "global/CLAUDE.md"); err != nil || string(data) != "example\n" {
+		t.Errorf("read %q (%v), want the folder's file", data, err)
+	}
+
+	for _, folder := range []string{"missing", "escape", "../" + filepath.Base(outside)} {
+		if sub, err := openRoot(repo, folder); err == nil {
+			sub.Close()
+			t.Errorf("openRoot(%q) should fail", folder)
+		}
+	}
+}
+
 func writeFile(t *testing.T, path, data string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -70,6 +113,9 @@ func TestShorthandIsNeverAFolder(t *testing.T) {
 
 	if got := Resolve("acme/config"); got != "acme/config" {
 		t.Errorf("Resolve(acme/config) = %q, want the GitHub shorthand kept", got)
+	}
+	if got := Resolve("acme/config/global"); got != "acme/config/global" {
+		t.Errorf("Resolve(acme/config/global) = %q, want the GitHub shorthand kept", got)
 	}
 	if got := readFrom(t, Resolve("./acme/config"), "global/CLAUDE.md"); got != "planted\n" {
 		t.Errorf("read %q, want ./acme/config read as a folder", got)

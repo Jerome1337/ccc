@@ -78,7 +78,7 @@ claude-config/
         └── settings.json
 ```
 
-`--from` takes `owner/repo` for GitHub, any URL `git clone` accepts (GitLab, a private repo over SSH), or a local folder such as `./claude-config` or `~/claude-config`, so you can try your config before you push it. ccc fetches repos with `git`, so a private repo works wherever `git clone` does. ccc only reads files inside the repo, and refuses a symlink that points outside it.
+`--from` takes `owner/repo` for GitHub, `owner/repo/folder` for a folder inside a GitHub repo (your dotfiles, say), any URL `git clone` accepts (GitLab, a private repo over SSH), or a local folder such as `./claude-config` or `~/claude-config`, so you can try your config before you push it. A relative local path that could pass for `owner/repo` or `owner/repo/folder` needs `./` in front. ccc fetches repos with `git`, so a private repo works wherever `git clone` does. ccc only reads files inside the repo, and refuses a symlink that points outside it.
 
 The repo is saved in `ccc-lock.json`, so later runs of `ccc init` and `ccc update` fetch it again without `--from`. Commit the project's lock, and your teammates get the same config when they run `ccc update`. A local folder only works on your machine, so switch to a git URL before you commit. Everyone who runs `ccc update` in the project installs what that repo holds, hooks in `settings.json` included, so review a change to the lock's `source` as you would a new dependency.
 
