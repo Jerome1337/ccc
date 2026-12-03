@@ -61,7 +61,7 @@ The script puts `ccc` in `~/.local/bin`. Set `CCC_INSTALL_DIR` to pick another f
 
 ## Your config repo
 
-A config repo has two folders, each laid out like the place its files land. Every file in them is installed, and files outside them, like a README, are ignored. [claude-config-example](https://github.com/Jerome1337/claude-config-example) is a small one to fork or copy.
+A config repo has two folders, each laid out like the place its files land. Every file in them is installed, and files outside them, like a README, are ignored. [example/](example) is a small one to copy. To try it in an empty folder, run `ccc init --from Jerome1337/ccc/example`.
 
 ```
 claude-config/
