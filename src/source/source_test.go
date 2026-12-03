@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -63,6 +64,14 @@ func TestOpenRootFolder(t *testing.T) {
 		if sub, err := openRoot(repo, folder); err == nil {
 			sub.Close()
 			t.Errorf("openRoot(%q) should fail", folder)
+		}
+	}
+}
+
+func TestOpenRefusesDotsInFolder(t *testing.T) {
+	for _, from := range []string{"acme/config/..", "acme/config/global/../..", "acme/config/./global"} {
+		if _, _, err := Open(from); err == nil || !strings.Contains(err.Error(), "can't contain") {
+			t.Errorf("Open(%q) = %v, want the folder refused before cloning", from, err)
 		}
 	}
 }
