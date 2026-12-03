@@ -1,3 +1,13 @@
+# [3.1.0](https://github.com/Jerome1337/ccc/compare/v3.0.0...v3.1.0) (2026-12-03)
+
+### Features
+* d79eefe feat: install with homebrew
+* 264ee6d feat: read a config from a folder of a github repo
+### Fixes
+* 0a912e0 fix: refuse . and .. in a repo folder before cloning
+### Other changes
+* 1a7609f refactor: move the packages from internal to src
+
 # [3.0.0](https://github.com/Jerome1337/ccc/compare/v2.1.0...v3.0.0) (2026-11-26)
 
 ### Breaking changes
