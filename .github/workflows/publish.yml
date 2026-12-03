@@ -91,6 +91,16 @@ jobs:
           # Fine-grained token with Contents read and write on Jerome1337/homebrew-tap.
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
+      # GoReleaser skips the cask without the token, so say so on the run instead of failing the release.
+      - name: Warn when the Homebrew cask was skipped
+        if: steps.tag.outputs.tag != ''
+        env:
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$HOMEBREW_TAP_GITHUB_TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_GITHUB_TOKEN isn't set, so jerome1337/tap/ccc wasn't updated"
+          fi
+
       # The release notes GoReleaser just published, prepended to CHANGELOG.md on main.
       # [skip ci] keeps this commit from starting another run; it's a docs: commit, so it never releases.
       - name: Update CHANGELOG.md
