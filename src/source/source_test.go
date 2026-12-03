@@ -59,7 +59,7 @@ func TestOpenRootFolder(t *testing.T) {
 		t.Errorf("read %q (%v), want the folder's file", data, err)
 	}
 
-	for _, folder := range []string{"missing", "escape", "../" + filepath.Base(outside)} {
+	for _, folder := range []string{"missing", "escape", "..", "../" + filepath.Base(outside)} {
 		if sub, err := openRoot(repo, folder); err == nil {
 			sub.Close()
 			t.Errorf("openRoot(%q) should fail", folder)
