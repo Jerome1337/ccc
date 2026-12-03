@@ -49,3 +49,22 @@ changelog:
 release:
   # Lets a rerun from workflow_dispatch upload over a half-finished release.
   replace_existing_artifacts: true
+
+# brew install jerome1337/tap/ccc. GITHUB_TOKEN can't push to another repo, so this needs its own token.
+homebrew_casks:
+  - repository:
+      owner: Jerome1337
+      name: homebrew-tap
+      token: '{{ index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}'
+    # Without the secret the release still goes out, only the cask isn't updated.
+    skip_upload: '{{ if index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}false{{ else }}true{{ end }}'
+    homepage: https://github.com/Jerome1337/ccc
+    description: Config manager for Claude Code
+    # The binaries aren't notarized, so Gatekeeper would refuse to run them. The folder, because the
+    # staged file keeps its per-arch name (ccc_darwin_arm64) and Homebrew only links it as ccc.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}"]
+          end

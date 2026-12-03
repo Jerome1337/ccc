@@ -32,6 +32,14 @@ With ccc, the setup lives in one repo. Every machine that runs `ccc update` inst
 
 ## Install
 
+With Homebrew:
+
+```bash
+brew install jerome1337/tap/ccc
+```
+
+Or with the install script:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Jerome1337/ccc/main/install.sh | sh
 ```
@@ -129,8 +137,9 @@ Some servers need a login and some plugins ask for options. When ccc installed s
 `ccc update` checks the latest GitHub release first. When a newer one exists, ccc downloads the binary for your system, checks it against `checksums.txt`, makes sure it runs, replaces itself and goes on with the new version. If any step fails, it keeps the current binary and still updates your files.
 
 - `CCC_NO_SELF_UPDATE=1` turns this off.
+- A `ccc` installed with Homebrew doesn't update itself, so Homebrew's record stays right. Run `brew upgrade ccc`.
 - If the folder that holds `ccc` isn't writable, ccc tells you to rerun the install script. It never asks for `sudo`.
-- macOS quarantines a binary downloaded with a browser. Run `xattr -d com.apple.quarantine ccc` once. The install script and `ccc update` aren't affected.
+- macOS quarantines a binary downloaded with a browser. Run `xattr -d com.apple.quarantine ccc` once. Homebrew, the install script and `ccc update` aren't affected.
 
 ## Contributing
 

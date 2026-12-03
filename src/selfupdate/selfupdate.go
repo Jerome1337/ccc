@@ -67,13 +67,21 @@ func New(current string, out io.Writer) (Updater, bool) {
 	if err == nil {
 		executable, err = filepath.EvalSymlinks(executable)
 	}
-	if err != nil {
+	if err != nil || isHomebrew(executable) {
 		return Updater{}, false
 	}
 
 	asset := fmt.Sprintf("ccc_%s_%s", runtime.GOOS, runtime.GOARCH)
 
 	return Updater{BaseURL: baseURL, Current: current, Executable: executable, Asset: asset, Out: out}, true
+}
+
+// isHomebrew reports a binary that brew installed. Replacing it would leave brew's own record out of step,
+// so brew upgrade updates it instead.
+func isHomebrew(executable string) bool {
+	slashed := filepath.ToSlash(executable)
+
+	return strings.Contains(slashed, "/Caskroom/") || strings.Contains(slashed, "/Cellar/")
 }
 
 // Run updates and re-executes the binary. It only returns when there's nothing to do or the update
