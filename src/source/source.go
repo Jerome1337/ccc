@@ -32,6 +32,9 @@ func Resolve(from string) string {
 // The files are read through an os.Root, so a symlink in the repo can't expose a file outside it.
 func Open(from string) (fs.FS, func(), error) {
 	repo, folder := split(from)
+	if !fs.ValidPath(folder) {
+		return nil, nil, fmt.Errorf("open %s: the folder can't contain . or ..", from)
+	}
 	dir, cleanup, err := fetch(repo)
 	if err != nil {
 		return nil, nil, err
