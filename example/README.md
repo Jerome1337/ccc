@@ -25,7 +25,7 @@ project/                       → the project root
 ├── CLAUDE.md                  rules for this project
 └── .claude/
     ├── rules/testing.md       when to write and run tests
-    └── settings.json          allows the lint and test scripts, denies the Read tool on .env files
+    └── settings.json          allows the lint and test scripts, blocks .env files, sandboxes Bash
 ```
 
 `ccc update --global` installs `global/` into `~/.claude` and adds the servers and plugins from `ccc.yml` with the `claude` CLI. `ccc init` installs `project/` into the current project.

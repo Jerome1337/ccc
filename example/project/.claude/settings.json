@@ -2,5 +2,6 @@
   "permissions": {
     "allow": ["Bash(npm run lint)", "Bash(npm run test:*)"],
     "deny": ["Read(./.env)", "Read(./.env.*)"]
-  }
+  },
+  "sandbox": { "enabled": true }
 }
