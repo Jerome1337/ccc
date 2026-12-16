@@ -12,16 +12,22 @@ import (
 
 const (
 	FileName = "ccc-lock.json"
-	// schema 2 added the source. A ccc from before it refuses the lock, so it can't
-	// replace the repo's files with the config it had built in.
-	schema   = 2
-	fileMode = 0o644
+	// schema 2 added the source. schema 3 records Cursor files ccc generates, so an older
+	// ccc refuses the lock instead of deleting those files on its next update.
+	schema    = 2
+	maxSchema = 3
+	fileMode  = 0o644
+	// RootHome means Dest is relative to the home directory and stays under .cursor/.
+	// RootCursor means ccc generated Dest inside the target folder for Cursor.
+	RootHome   = "home"
+	RootCursor = "cursor"
 )
 
 // File is the last version ccc wrote, and the shipped version you chose to keep yours over.
 type File struct {
 	SHA256   string `json:"sha256,omitempty"`
 	Declined string `json:"declined,omitempty"`
+	Root     string `json:"root,omitempty"`
 }
 
 type Lock struct {
@@ -46,7 +52,7 @@ func Read(path string) (Lock, bool, error) {
 	if err := json.Unmarshal(data, &current); err != nil {
 		return Lock{}, true, fmt.Errorf("%s is not valid JSON: %w", path, err)
 	}
-	if current.Schema > schema {
+	if current.Schema > maxSchema {
 		return Lock{}, true, fmt.Errorf("%s was written by a newer ccc, run ccc update first", path)
 	}
 	if current.Files == nil {
@@ -58,7 +64,7 @@ func Read(path string) (Lock, bool, error) {
 
 // Write saves the lock atomically: a crash leaves either the old file or the new one, never half of it.
 func Write(path string, current Lock) error {
-	current.Schema = schema
+	current.Schema = current.schemaFor()
 	data, err := json.MarshalIndent(current, "", "  ")
 	if err != nil {
 		return err
@@ -86,4 +92,16 @@ func Write(path string, current Lock) error {
 	}
 
 	return os.Rename(temp.Name(), path)
+}
+
+// schemaFor stays at 2 until the lock tracks a generated Cursor file. An older ccc can still
+// open a Claude-only lock, and it refuses one that records Cursor files.
+func (current Lock) schemaFor() int {
+	for _, file := range current.Files {
+		if file.Root != "" {
+			return maxSchema
+		}
+	}
+
+	return schema
 }

@@ -265,6 +265,161 @@ func TestEditedFileNoLongerShippedIsKept(t *testing.T) {
 	}
 }
 
+func TestCursorProject(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	repo := content(map[string]string{
+		"ccc.yml":                       "cursor: true\n",
+		"project/CLAUDE.md":             "read @GUIDE.md\n",
+		"project/GUIDE.md":              "the guide\n",
+		"project/.claude/rules/test.md": "# Tests\n\n- run them\n",
+		"project/.claude/rules/go.md":   "---\npaths:\n  - \"**/*.go\"\n---\n\n# Go\n",
+		"project/.claude/settings.json": "{\"permissions\":{\"deny\":[\"Read(./.env)\"]}}\n",
+	})
+	target := t.TempDir()
+	result, out := syncWith(t, Options{Content: repo, Source: "someone/config", Target: target, Mode: Project})
+	if !strings.Contains(out, "cursor") {
+		t.Fatalf("output should say cursor is on\n%s", out)
+	}
+	if !strings.Contains(readFile(t, filepath.Join(target, "AGENTS.md")), "the guide") {
+		t.Fatal("AGENTS.md should inline the CLAUDE.md import")
+	}
+	if strings.Contains(readFile(t, filepath.Join(target, "AGENTS.md")), "@GUIDE.md") {
+		t.Fatal("AGENTS.md should not leave the import as a reference")
+	}
+	rule := readFile(t, filepath.Join(target, ".cursor", "rules", "go.mdc"))
+	if !strings.Contains(rule, "alwaysApply: false") || !strings.Contains(rule, "# Go") {
+		t.Fatalf("go rule =\n%s", rule)
+	}
+	if !strings.Contains(readFile(t, filepath.Join(target, ".cursor", "rules", "test.mdc")), "alwaysApply: true") {
+		t.Fatal("a rule without paths should always apply")
+	}
+	if _, err := os.Stat(filepath.Join(target, ".cursor", "permissions.json")); !os.IsNotExist(err) {
+		t.Fatal("settings.json is not translated into Cursor permissions")
+	}
+	if readFile(t, filepath.Join(target, ".claude", "rules", "go.md")) == rule {
+		t.Fatal("the Claude rule should stay as it is in the repo")
+	}
+	current, _, err := lock.Read(filepath.Join(target, ".claude", lock.FileName))
+	if err != nil || current.Schema != 3 || current.Files["AGENTS.md"].Root != lock.RootCursor {
+		t.Fatalf("lock = %+v err=%v", current, err)
+	}
+	if result.Changed < 4 {
+		t.Errorf("changed %d files, want the Claude files and the Cursor ones", result.Changed)
+	}
+
+	// An edit to a generated file is kept, same as any other file ccc writes.
+	agents := filepath.Join(target, "AGENTS.md")
+	if err := os.WriteFile(agents, []byte("my agents\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, out = syncWith(t, Options{Content: repo, Source: "someone/config", Target: target, Mode: Project, IsUpdate: true})
+	if readFile(t, agents) != "my agents\n" || !strings.Contains(out, "in a terminal") {
+		t.Fatalf("edited AGENTS.md should be kept\n%s", out)
+	}
+
+	// Turning Cursor off drops the generated files that were not edited.
+	delete(repo, "ccc.yml")
+	_, out = syncWith(t, Options{Content: repo, Source: "someone/config", Target: target, Mode: Project, IsUpdate: true})
+	if _, err := os.Stat(filepath.Join(target, ".cursor", "rules", "go.mdc")); !os.IsNotExist(err) {
+		t.Fatal("a generated rule should be removed when Cursor is turned off")
+	}
+	if readFile(t, agents) != "my agents\n" || !strings.Contains(out, "no longer managed") {
+		t.Fatalf("the edited AGENTS.md should stay\n%s", out)
+	}
+}
+
+func TestCursorExplicitFileWins(t *testing.T) {
+	repo := content(map[string]string{
+		"ccc.yml":                        "cursor:\n  project: true\n  global: false\n",
+		"project/CLAUDE.md":              "generated\n",
+		"project/AGENTS.md":              "hand written\n",
+		"project/.claude/rules/test.md":  "# Tests\n",
+		"project/.cursor/rules/test.mdc": "hand rule\n",
+		"global/CLAUDE.md":               "global\n",
+	})
+	target := t.TempDir()
+	syncWith(t, Options{Content: repo, Target: target, Mode: Project})
+	if readFile(t, filepath.Join(target, "AGENTS.md")) != "hand written\n" {
+		t.Fatal("the repo's AGENTS.md should be copied as it is")
+	}
+	if readFile(t, filepath.Join(target, ".cursor", "rules", "test.mdc")) != "hand rule\n" {
+		t.Fatal("the repo's .mdc should be copied as it is")
+	}
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	global := t.TempDir()
+	syncWith(t, Options{Content: repo, Target: global, Mode: Global})
+	if readFile(t, filepath.Join(global, "CLAUDE.md")) != "global\n" {
+		t.Fatal("global Claude files should still install when Cursor is off for that mode")
+	}
+	if _, err := os.Stat(filepath.Join(home, ".cursor")); !os.IsNotExist(err) {
+		t.Fatal("cursor.global: false should not write ~/.cursor")
+	}
+}
+
+func TestCursorGlobalUserRules(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	repo := content(map[string]string{
+		"ccc.yml":            "cursor: true\n",
+		"global/CLAUDE.md":   "careful @RTK.md\n",
+		"global/RTK.md":      "rtk rules\n",
+		"global/rules/go.md": "---\npaths:\n  - \"**/*.go\"\n---\n\n# Go\n",
+	})
+	target := t.TempDir()
+	syncWith(t, Options{Content: repo, Target: target, Mode: Global})
+
+	rule := readFile(t, filepath.Join(home, ".cursor", "rules", "go.mdc"))
+	if !strings.Contains(rule, "# Go") || !strings.Contains(rule, "alwaysApply: false") {
+		t.Fatalf("user rule =\n%s", rule)
+	}
+	claude := readFile(t, filepath.Join(home, ".cursor", "rules", "CLAUDE.mdc"))
+	if !strings.Contains(claude, "rtk rules") || strings.Contains(claude, "@RTK.md") {
+		t.Fatalf("user CLAUDE rule =\n%s", claude)
+	}
+	if _, err := os.Stat(filepath.Join(target, ".cursor")); !os.IsNotExist(err) {
+		t.Fatal("user rules should not be written inside ~/.claude")
+	}
+	if readFile(t, filepath.Join(target, "rules", "go.md")) == "" {
+		t.Fatal("the Claude rule should still be installed")
+	}
+	current, _, err := lock.Read(filepath.Join(target, lock.FileName))
+	if err != nil || current.Files[".cursor/rules/go.mdc"].Root != lock.RootHome {
+		t.Fatalf("lock root = %+v err=%v", current.Files[".cursor/rules/go.mdc"], err)
+	}
+
+	// A lock entry must not escape ~/.cursor, even if it claims to.
+	secret := filepath.Join(home, "secret.txt")
+	if err := os.WriteFile(secret, []byte("keep\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	current.Files[".cursor/../../secret.txt"] = lock.File{SHA256: hash([]byte("keep\n")), Root: lock.RootHome}
+	data, _ := json.Marshal(current)
+	if err := os.WriteFile(filepath.Join(target, lock.FileName), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	syncWith(t, Options{Content: repo, Target: target, Mode: Global})
+	if readFile(t, secret) != "keep\n" {
+		t.Fatal("a home lock entry deleted a file outside ~/.cursor")
+	}
+}
+
+func TestCursorFlagAndBadConfig(t *testing.T) {
+	repo := content(map[string]string{"project/CLAUDE.md": "# Hi\n"})
+	target := t.TempDir()
+	syncWith(t, Options{Content: repo, Target: target, Mode: Project, Cursor: true})
+	if _, err := os.Stat(filepath.Join(target, "AGENTS.md")); err != nil {
+		t.Fatal("--cursor should generate AGENTS.md without a ccc.yml")
+	}
+
+	bad := content(map[string]string{"ccc.yml": "cursor: [nope]\n", "project/CLAUDE.md": "# Hi\n"})
+	_, err := Sync(Options{Content: bad, Target: t.TempDir(), Mode: Project, Prompter: &fakePrompter{}, Out: &bytes.Buffer{}})
+	if err == nil || !strings.Contains(err.Error(), "ccc.yml") {
+		t.Fatalf("Sync() err = %v, want a ccc.yml error", err)
+	}
+}
+
 func TestLockPathsOutsideTargetAreIgnored(t *testing.T) {
 	root := t.TempDir()
 	target := filepath.Join(root, "claude")

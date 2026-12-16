@@ -39,6 +39,7 @@ A `ccc.yml` in the test repo makes ccc run `claude mcp add` and `claude plugin i
 - `main.go` parses the arguments and runs the commands.
 - `src/source` fetches a config repo: a local folder, or a `git clone` into a temporary folder.
 - `src/install` maps the repo's `global/` or `project/` folder onto the target and writes the lock. `decide.go` holds every rule about a single file in one pure function, so a new rule is one more row in `decide_test.go`.
+- `src/cursor` builds Cursor rules from the Claude files when `--cursor` or the repo's root `ccc.yml` asks for them.
 - `src/export` copies the config on a machine into a repo folder.
 - `src/lock` reads and writes `ccc-lock.json`.
 - `src/config` reads `ccc.yml`, and `src/claude` installs its MCP servers and plugins through the `claude` CLI.

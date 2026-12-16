@@ -1,0 +1,3 @@
+# Read by ccc, and not installed. Delete this file, or set cursor: false, to skip Cursor.
+# true writes Cursor files for both the user config and the project config.
+cursor: true

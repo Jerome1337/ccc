@@ -29,6 +29,8 @@ func TestParseArgs(t *testing.T) {
 		{[]string{"export"}, options{}, false},
 		{[]string{"export", "./repo", "./other"}, options{}, false},
 		{[]string{"export", "./repo", "--from", "someone/config"}, options{}, false},
+		{[]string{"init", "--cursor"}, options{command: "init", cursor: true}, true},
+		{[]string{"export", "./repo", "--cursor"}, options{}, false},
 	}
 	for _, testCase := range cases {
 		got, err := parseArgs(testCase.args)
