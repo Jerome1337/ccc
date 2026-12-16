@@ -27,9 +27,13 @@ const (
 )
 
 // Entry maps a file of the repo to its path relative to the target folder.
+// Generated files carry their own Body, and Root says where a Cursor file lives.
 type Entry struct {
-	Source string
-	Dest   string
+	Source    string
+	Dest      string
+	Body      []byte
+	Generated bool
+	Root      string
 }
 
 // Manifest maps a config repo's global/ or project/ folder onto the target, file for file, in a stable order.

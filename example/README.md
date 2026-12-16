@@ -16,6 +16,7 @@ ccc copies the `project/` folder into the current folder and records the source 
 ## What's inside
 
 ```
+ccc.yml                        turns on Cursor output. ccc does not copy this file
 global/                        → ~/.claude
 ├── CLAUDE.md                  rules for every project
 ├── ccc.yml                    MCP servers and plugins
@@ -28,7 +29,7 @@ project/                       → the project root
     └── settings.json          allows the lint and test scripts, blocks .env files, sandboxes Bash
 ```
 
-`ccc update --global` installs `global/` into `~/.claude` and adds the servers and plugins from `ccc.yml` with the `claude` CLI. `ccc init` installs `project/` into the current project.
+`ccc update --global` installs `global/` into `~/.claude` and adds the servers and plugins from `global/ccc.yml` with the `claude` CLI. `ccc init` installs `project/` into the current project. The root `ccc.yml` also writes Cursor files. `ccc init` writes `AGENTS.md` from `CLAUDE.md` and `.cursor/rules/testing.mdc` from the testing rule. `ccc update --global` writes `~/.cursor/rules/CLAUDE.mdc` from the global `CLAUDE.md`. Delete the root `ccc.yml`, or set `cursor: false`, to install the Claude files only.
 
 ## Make it yours
 

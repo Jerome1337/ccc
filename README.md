@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/github/license/Jerome1337/ccc)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/Jerome1337/ccc?style=social)](https://github.com/Jerome1337/ccc/stargazers)
 
-A command-line config manager for [Claude Code](https://code.claude.com). Keep your `CLAUDE.md`, rules, skills, agents, MCP servers and plugins in one git repo. One command installs them on a new machine or in a new project, and the same command keeps them up to date. When you have edited a file, ccc shows you the diff and asks before it overwrites it.
+A command-line config manager for [Claude Code](https://code.claude.com) and [Cursor](https://cursor.com/docs/context/rules). Keep your `CLAUDE.md`, rules, skills, agents, MCP servers and plugins in one git repo. One command installs them on a new machine or in a new project, and the same command keeps them up to date. When you have edited a file, ccc shows you the diff and asks before it overwrites it. The same files can also be written out as Cursor rules.
 
 ![ccc installs a Claude Code config, then shows the diff of an edited CLAUDE.md and keeps it](docs/demo.gif)
 
@@ -58,7 +58,7 @@ The script puts `ccc` in `~/.local/bin`. Set `CCC_INSTALL_DIR` to pick another f
 | `ccc export <folder>` | Copies the current project's config into `<folder>/project/` |
 | `ccc version` | Prints the installed version |
 
-`--from <repo>` picks the config repo, and ccc remembers it for later runs. Without a repo, `init` and `update` offer to export the config on this machine to `~/claude-config` and show you how to push it. `--force` (`-f`) overwrites the files you edited without asking, and `-g` is short for `--global`. With `CLAUDE_CONFIG_DIR` set, `--global` uses that folder instead of `~/.claude`. Run `ccc update` in a terminal, so it can show you diffs and ask about your edits.
+`--from <repo>` picks the config repo, and ccc remembers it for later runs. Without a repo, `init` and `update` offer to export the config on this machine to `~/claude-config` and show you how to push it. `--force` (`-f`) overwrites the files you edited without asking, and `-g` is short for `--global`. `--cursor` also installs Cursor rules generated from the Claude files; a `ccc.yml` at the root of the config repo turns that on for every run. With `CLAUDE_CONFIG_DIR` set, `--global` uses that folder instead of `~/.claude`. Run `ccc update` in a terminal, so it can show you diffs and ask about your edits.
 
 ## Your config repo
 
@@ -66,10 +66,12 @@ A config repo has two folders, each laid out like the place its files land. Ever
 
 ```
 claude-config/
+├── ccc.yml              Cursor opt-in, not installed. See Cursor below
 ├── global/              → ~/.claude
 │   ├── CLAUDE.md
 │   ├── ccc.yml          MCP servers and plugins, see below
 │   ├── agents/
+│   ├── rules/
 │   └── skills/
 └── project/             → the project root
     ├── CLAUDE.md
@@ -99,6 +101,62 @@ gh repo create claude-config --private --source . --push
 Export copies `CLAUDE.md`, `AGENTS.md`, the files they import with `@path`, and the `agents/`, `commands/`, `skills/`, `rules/` and `output-styles/` folders, from `.claude/` in a project. The global export also copies `ccc.yml`. It skips the skills another tool installs again on each machine: symlinks such as the ones `npx skills` creates, and `skills/synced/`, which Claude Code syncs from claude.ai. A symlinked `CLAUDE.md` or `skills/` folder from your dotfiles is still copied. It also skips dot files such as a skill's `.git` folder, and leaves out `settings.json` (which can hold API keys), hooks, history and caches, so add the ones you want by hand. It won't write into an existing `global/` or `project/` folder unless you pass `--force`.
 
 Once the repo is pushed, run `ccc update --global --from you/claude-config` on each machine, this one included, and `ccc init --from you/claude-config` in your projects.
+
+## Cursor
+
+Cursor's Agents Window, and Grok Build cloud agents, read `AGENTS.md` and `.cursor/rules/*.mdc`. They don't read `.claude/rules/`. ccc can write the Cursor files from the Claude files, so a rule lives in one place.
+
+Cursor stays off until you pass `--cursor` or commit a `ccc.yml` next to `global/` and `project/`:
+
+```yaml
+cursor: true
+
+# or one side only:
+cursor:
+  project: true
+  global: false
+```
+
+ccc reads that file and does not copy it. `global/ccc.yml` is still only the MCP list. A `cursor` key in there does nothing, and neither does one inside `project/`.
+
+The Claude files are copied as they always were. On top of that, ccc writes:
+
+| Claude file | Cursor file |
+|---|---|
+| `CLAUDE.md` in the project, when the repo has no `AGENTS.md` next to it | `AGENTS.md`. `@path` imports are inlined, and so are imports in those files, up to four hops. A path in a code span, a fenced block, or outside the repo stays as written. `.claude/CLAUDE.md` is appended to that `AGENTS.md`. |
+| `.claude/rules/**/*.md` | `.cursor/rules/**/*.mdc` |
+| `global/rules/**/*.md` | `~/.cursor/rules/**/*.mdc` |
+| `global/CLAUDE.md` | `~/.cursor/rules/CLAUDE.mdc`, with `@path` imports inlined |
+
+A file that is already in the repo wins. `project/AGENTS.md` is copied unchanged, and so is `project/.cursor/rules/api.mdc`: ccc does not generate over it.
+
+Claude rules use `paths`. Cursor rules use `description`, `globs` and `alwaysApply`. ccc maps one file onto the other:
+
+```markdown
+---
+paths:
+  - "**/*.{ts,tsx}"
+description: TypeScript conventions
+---
+```
+
+```markdown
+---
+description: TypeScript conventions
+globs: '**/*.ts, **/*.tsx'
+alwaysApply: false
+---
+```
+
+`globs` in the source is what the `.mdc` gets, and `paths` is used when `globs` is absent. Claude ignores `globs`, `description` and `alwaysApply`, so those fields can live in the same rule file. With no `paths` and no `globs`, Claude loads the rule every session, and the `.mdc` sets `alwaysApply: true` unless the file sets `alwaysApply` itself. Cursor takes several patterns separated by commas. ccc expands braces first, so `{ts,tsx}` becomes two patterns instead of a comma inside one pattern. `@path` inside a rule file is left as written: Cursor treats that as a file the agent can open, and does not inline it.
+
+`~/.cursor/rules` is the machine-local user rules folder from Cursor's help. Rules you type in Customize are stored on the account, and there is no file there for ccc to write. A cloud agent sees the `AGENTS.md` and `.cursor/rules` that are committed in the project. It does not see `~/.cursor`.
+
+`settings.json` stays a Claude file. Cursor's permissions, hooks and sandbox are `.cursor/permissions.json`, `.cursor/hooks.json` and `.cursor/sandbox.json` (and the same names in `~/.cursor/`), with different fields, so ccc leaves them alone. Add those files to the repo when you want them copied as they are. Skills, agents, commands, MCP servers and plugins are unchanged.
+
+The generated files are tracked in `ccc-lock.json` with everything else. Your edits are kept. Turn Cursor off and ccc removes the generated files you never edited.
+
+The two Cursor surfaces read different rule files. The Agents Window reads `.mdc` and ignores a plain `.md` in `.cursor/rules`. The Terminal UI reads `*.md` in `.grok/rules/`, and also `*.md` in `.cursor/rules/` and `.claude/rules/`, and it does not read `.mdc`. Both read `AGENTS.md`. ccc keeps installing `.claude/rules/*.md` and adds `.mdc` plus `AGENTS.md`, which covers both.
 
 ## Your edits are kept
 

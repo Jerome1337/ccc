@@ -28,7 +28,7 @@ const (
 	defaultRepoFolder = "claude-config"
 	exitUsage         = 2
 	exitFailure       = 1
-	usage             = `Usage: ccc [init|update|export <folder>|version] [--global] [--force] [--from <repo>]
+	usage             = `Usage: ccc [init|update|export <folder>|version] [--global] [--force] [--cursor] [--from <repo>]
 
   init      Install the config in the current project (the default)
   update    Update ccc itself, then the config, MCP servers and plugins
@@ -36,6 +36,8 @@ const (
   version   Print the version
   --global  Use ~/.claude (or $CLAUDE_CONFIG_DIR) and install MCP servers and plugins
   --force   Overwrite files you edited, without asking
+  --cursor  Also install Cursor rules generated from the Claude files.
+            A ccc.yml at the root of the config repo can turn this on for every run.
   --from    The config repo: owner/repo on GitHub, a git URL or a local folder.
             ccc remembers it, so later updates come from the same repo.
             Without one, ccc offers to export the config on this machine
@@ -54,6 +56,7 @@ type options struct {
 	folder   string
 	isGlobal bool
 	isForced bool
+	cursor   bool
 }
 
 func main() {
@@ -78,6 +81,8 @@ func parseArgs(args []string) (options, error) {
 			opts.isGlobal = true
 		case arg == "--force" || arg == "-f":
 			opts.isForced = true
+		case arg == "--cursor":
+			opts.cursor = true
 		case arg == "--from":
 			index++
 			if index == len(args) || args[index] == "" {
@@ -107,6 +112,9 @@ func checkExport(opts options) error {
 	}
 	if opts.from != "" {
 		return errors.New("export copies the config on this machine, it takes no --from")
+	}
+	if opts.cursor {
+		return errors.New("export copies the Claude config, it takes no --cursor")
 	}
 
 	return nil
@@ -237,6 +245,7 @@ func syncFiles(opts options, sync install.Options) error {
 	fmt.Printf("%s %s\n\n", term.Bold("Files"), term.Dim(sync.Target))
 	sync.IsUpdate = opts.command == "update"
 	sync.IsForced = opts.isForced
+	sync.Cursor = opts.cursor
 	sync.Prompter = term.NewPrompter(os.Stdin, os.Stdout, term.IsInteractive())
 	sync.Out = os.Stdout
 	sync.Version = version

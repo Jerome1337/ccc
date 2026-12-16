@@ -45,6 +45,23 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
+func TestRoundTripCursorRoot(t *testing.T) {
+	path := filepath.Join(t.TempDir(), FileName)
+	written := Lock{Version: "3.0.0", Files: map[string]File{
+		".cursor/rules/go.mdc": {SHA256: "abc", Root: RootHome},
+	}}
+	if err := Write(path, written); err != nil {
+		t.Fatal(err)
+	}
+	read, _, err := Read(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.Schema != maxSchema || read.Files[".cursor/rules/go.mdc"].Root != RootHome {
+		t.Errorf("Read() = %+v", read)
+	}
+}
+
 func TestReadRefusesNewerSchema(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)
 	if err := os.WriteFile(path, []byte(`{"schema": 99, "files": {}}`), 0o644); err != nil {
